@@ -42,6 +42,7 @@ export default function IncomePanel({ invoices, owner, shop = DEFAULT_SHOP, onLo
 
   return (
     <section className="card income" aria-label="Income">
+      {invoices.length === 0 && <p className="hint">Your income starts here. Create and save an invoice, then mark it paid on Send when you receive payment.</p>}
       <div className="periods" role="group" aria-label="Period">
         {PERIODS.map(([p, label]) => (
           <button

@@ -8,7 +8,7 @@ vi.mock("../src/faceID", () => ({
   faceIDStatus: vi.fn(async () => ({ available: true, reason: "" })),
   authenticateIncome: vi.fn(async () => undefined),
 }));
-import { loadInvoices, saveOwner } from "../src/invoice";
+import { loadInvoices, loadShop, saveOwner } from "../src/invoice";
 
 vi.mock("../src/contacts", () => ({
   canPickContact: () => true,
@@ -27,6 +27,78 @@ const setNumber = async (user: ReturnType<typeof userEvent.setup>, label: string
 };
 
 describe("invoice app", () => {
+  it("guides new users without signup and keeps every tab free of the old shop's identity", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    expect(screen.getByRole("heading", { name: "Welcome to Bike Invoices" })).toBeInTheDocument();
+    expect(screen.getByText(/No signup required/)).toBeInTheDocument();
+    for (const tab of ["Send", "Orders (0)", "Income", "Settings", "Edit"]) {
+      await user.click(screen.getByRole("tab", { name: tab }));
+      expect(document.body).not.toHaveTextContent(/Neighborhood Bike Repair|Matterhorn|Plano|569-4378/);
+    }
+    await user.click(screen.getByRole("button", { name: "Set up my shop" }));
+    for (const label of ["Shop name", "Shop address", "Shop city, state, ZIP", "Shop phone", "Zelle phone or email", "Payment link"]) {
+      expect(screen.getByLabelText(label)).toHaveValue("");
+    }
+    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+    expect(loadInvoices()).toEqual([]);
+  });
+
+  it("can skip setup, save a first invoice and restore it after reopening", async () => {
+    const user = userEvent.setup();
+    const view = render(<App />);
+    await user.click(screen.getByRole("button", { name: "Start an invoice" }));
+    expect(screen.queryByRole("heading", { name: "Welcome to Bike Invoices" })).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText("Name"), "New Customer");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(loadInvoices()[0].customerName).toBe("New Customer");
+    view.unmount();
+    render(<App />);
+    expect(screen.queryByRole("heading", { name: "Welcome to Bike Invoices" })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Name")).toHaveValue("New Customer");
+    await user.click(screen.getByRole("tab", { name: "Orders (1)" }));
+    expect(screen.getByRole("button", { name: /New Customer/ })).toBeInTheDocument();
+  });
+
+  it("saves shop setup locally and uses it after reopening without asking again", async () => {
+    const user = userEvent.setup();
+    const view = render(<App />);
+    await user.click(screen.getByRole("button", { name: "Set up my shop" }));
+    await user.type(screen.getByLabelText("Shop name"), "My Cycle Shop");
+    await user.type(screen.getByLabelText("Shop phone"), "202-555-0100");
+    expect(loadShop()).toMatchObject({ name: "My Cycle Shop", phone: "202-555-0100", zelle: "" });
+    view.unmount();
+    render(<App />);
+    expect(screen.queryByRole("heading", { name: "Welcome to Bike Invoices" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Send" }));
+    expect(screen.getByRole("region", { name: "Invoice preview" })).toHaveTextContent("My Cycle Shop");
+    expect(screen.getByTestId("message")).toHaveTextContent("202-555-0100");
+  });
+
+  it("requires the user to choose how payment was received", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole("tab", { name: "Send" }));
+    expect(screen.getByLabelText("Payment method")).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Mark paid" })).toBeDisabled();
+    await user.selectOptions(screen.getByLabelText("Payment method"), "cash");
+    await user.click(screen.getByRole("button", { name: "Mark paid" }));
+    expect(loadInvoices()[0]).toMatchObject({ paymentMethod: "cash" });
+    expect(screen.getByRole("note")).toHaveTextContent("Paid by Cash");
+  });
+
+  it("reports shop storage failure without pretending the change was saved", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole("tab", { name: "Settings" }));
+    const spy = vi.spyOn(localStorage, "setItem").mockImplementation(() => { throw new Error("Storage full"); });
+    try {
+      await user.type(screen.getByLabelText("Shop name"), "X");
+      expect(screen.getByRole("status")).toHaveTextContent("Shop details could not be saved");
+      expect(screen.getByLabelText("Shop name")).toHaveValue("");
+      expect(loadShop().name).toBe("");
+    } finally { spy.mockRestore(); }
+  });
   it("lets every numeric field stay empty while replacing zero, then saves numeric values", async () => {
     const user = userEvent.setup();
     render(<App />);
@@ -273,6 +345,7 @@ describe("invoice app", () => {
     await setNumber(user, "Item 1 unit price", "100");
     await setNumber(user, "Tax rate (%)", "8.25");
     await user.click(screen.getByRole("tab", { name: "Send" }));
+    await user.selectOptions(screen.getByLabelText("Payment method"), "cash");
     await user.click(screen.getByRole("button", { name: "Mark paid" }));
     await user.click(screen.getByRole("tab", { name: "Income" }));
     expect(screen.queryByRole("region", { name: "Income" })).not.toBeInTheDocument();

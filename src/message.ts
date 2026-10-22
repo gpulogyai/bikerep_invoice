@@ -24,7 +24,7 @@ export function invoiceMessage(shop: ShopInfo, invoice: Invoice): string {
   const parts = invoice.lineItems.filter((li) => li.description.trim() || lineTotal(li) !== 0);
   const firstName = invoice.customerName.trim().split(/\s+/)[0];
 
-  const lines = [`${shop.name} - Invoice #${invoice.invoiceNumber} (${invoice.date})`];
+  const lines = [`${shop.name.trim() ? `${shop.name.trim()} - ` : ""}Invoice #${invoice.invoiceNumber} (${invoice.date})`];
   lines.push(firstName ? `Hi ${firstName}, here is your invoice.` : "Here is your invoice.");
   if (bikes.length) lines.push(`Bike: ${bikes.join(", ")}`);
   if (work.length) lines.push(`Work: ${work.join("; ")}`);

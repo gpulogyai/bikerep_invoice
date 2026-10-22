@@ -14,7 +14,7 @@ const FIELDS: { key: keyof ShopInfo; label: string; placeholder?: string; type?:
   { key: "address", label: "Shop address" },
   { key: "cityStateZip", label: "Shop city, state, ZIP" },
   { key: "phone", label: "Shop phone", type: "tel" },
-  { key: "zelle", label: "Zelle phone or email", placeholder: "e.g. (408) 569-4378" },
+  { key: "zelle", label: "Zelle phone or email", placeholder: "Your payment phone or email (optional)" },
   {
     key: "paymentLink",
     label: "Payment link",
@@ -36,6 +36,7 @@ export default function ShopSettings({ shop, onChange, lists, onLists }: Props) 
     <form className="card" onSubmit={(e) => e.preventDefault()}>
       <fieldset>
         <legend>Shop &amp; payments</legend>
+        <p className="hint">Add the details you want customers to see. All fields are optional and changes save automatically on this device.</p>
         {FIELDS.map((f) => (
           <label key={f.key}>
             {f.label}
@@ -48,7 +49,8 @@ export default function ShopSettings({ shop, onChange, lists, onLists }: Props) 
           </label>
         ))}
         <p className="hint">
-          Every invoice text includes the Zelle contact and the payment link. In the link, <code>{"{amount}"}</code>{" "}
+          Payment details appear on unpaid invoice messages only when you add them. Leave them blank for cash or card payments.
+          In the link, <code>{"{amount}"}</code>{" "}
           becomes the invoice total and <code>{"{invoice}"}</code> the invoice number. Zelle has no payment link of
           its own, so customers send the total to the contact above.
         </p>

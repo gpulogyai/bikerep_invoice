@@ -259,10 +259,10 @@ export function deleteInvoice(id: string, storage: Storage = localStorage): Invo
 }
 
 export const DEFAULT_SHOP: ShopInfo = {
-  name: "Neighborhood Bike Repair",
-  address: "3601 Matterhorn Dr",
-  cityStateZip: "Plano, TX 75075",
-  phone: "(408) 569-4378",
+  name: "",
+  address: "",
+  cityStateZip: "",
+  phone: "",
   zelle: "",
   paymentLink: "",
 };
@@ -270,9 +270,17 @@ export const DEFAULT_SHOP: ShopInfo = {
 export function loadShop(storage: Storage = localStorage): ShopInfo {
   try {
     const raw = storage.getItem(SHOP_KEY);
-    return { ...DEFAULT_SHOP, ...(raw ? (JSON.parse(raw) as Partial<ShopInfo>) : {}) };
+    const value: unknown = raw ? JSON.parse(raw) : null;
+    const shop = { ...DEFAULT_SHOP };
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      for (const key of Object.keys(shop) as (keyof ShopInfo)[]) {
+        const field = (value as Record<string, unknown>)[key];
+        if (typeof field === "string") shop[key] = field;
+      }
+    }
+    return shop;
   } catch {
-    return DEFAULT_SHOP;
+    return { ...DEFAULT_SHOP };
   }
 }
 

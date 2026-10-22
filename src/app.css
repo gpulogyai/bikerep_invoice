@@ -3,11 +3,20 @@ body { margin: 0; background: #1B1340; color: #1A1A2E; font: 16px/1.5 -apple-sys
 .app { max-width: 480px; margin: 0 auto; min-height: 100vh; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 .topbar { position: sticky; top: 0; background: #1B1340; color: #fff; padding: 12px 16px 0; z-index: 1; }
 .topbar h1 { font-size: 20px; margin: 0 0 8px; }
+.topbar h1, .preview, .send pre { overflow-wrap: anywhere; }
+.welcome h2 { margin: 0 0 8px; font-size: 22px; }
+.welcome ol { padding-left: 22px; }
+.welcome li { margin-bottom: 8px; }
+.welcome .row { flex-wrap: wrap; }
+.welcome .row button { flex: 1; }
+.settings label.check { display: flex; align-items: center; gap: 8px; color: #1A1A2E; }
+.settings label.check input { width: auto; }
 nav { display: flex; gap: 4px; }
 nav button { flex: 1; background: transparent; color: #fff; border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 10px 2px; font-size: 15px; white-space: nowrap; }
 nav button.active { border-bottom-color: #F05A28; }
 main { padding: 12px; }
 .card { background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 4px 16px rgba(0,0,0,.2); margin: 0; }
+.welcome { margin-bottom: 12px; }
 fieldset { border: 0; padding: 0; margin: 0 0 18px; }
 legend { font-weight: 700; color: #F05A28; margin-bottom: 6px; }
 label { display: block; font-size: 14px; color: #5A5A72; margin-bottom: 8px; }
@@ -34,7 +43,7 @@ button.link { background: none; color: #4B3BE8; text-align: left; flex: 1; paddi
 .actions [role="status"] { flex: 1; font-size: 14px; color: #5A5A72; }
 @media print {
   body { background: #fff; }
-  .topbar, .actions { display: none; }
+  .topbar, .actions, .welcome { display: none; }
   .card { box-shadow: none; }
 }
 select { font-size: 16px; padding: 10px; border: 1px solid #E6E4EF; border-radius: 8px; background: #fff; color: #1A1A2E; min-width: 0; }

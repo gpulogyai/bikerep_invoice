@@ -81,16 +81,16 @@ describe("text message to the customer", () => {
   });
 
   it("includes the total, Zelle contact and a payment link with the amount filled in", () => {
-    const shop = { ...DEFAULT_SHOP, zelle: "(408) 569-4378", paymentLink: "https://paypal.me/nbr/{amount}?ref={invoice}" };
+    const shop = { ...DEFAULT_SHOP, name: "Test Bike Shop", zelle: "payments@example.com", paymentLink: "https://pay.example/{amount}?ref={invoice}" };
     const msg = invoiceMessage(shop, slip());
-    expect(msg).toContain("Neighborhood Bike Repair - Invoice #1001");
+    expect(msg).toContain("Test Bike Shop - Invoice #1001");
     expect(msg).toContain("Hi Nuruddin");
     expect(msg).toContain("Bike: Specialized Expedition, Hyper Explorer");
     expect(msg).toContain("Parts & accessories $99.00 | Labor $60.00");
     expect(msg).toContain("TOTAL DUE: $159.00");
-    expect(msg).toContain("Pay with Zelle to (408) 569-4378 (memo: Invoice 1001)");
-    expect(msg).toContain("Or pay online: https://paypal.me/nbr/159.00?ref=1001");
-    expect(paymentLinkFor(shop, slip())).toBe("https://paypal.me/nbr/159.00?ref=1001");
+    expect(msg).toContain("Pay with Zelle to payments@example.com (memo: Invoice 1001)");
+    expect(msg).toContain("Or pay online: https://pay.example/159.00?ref=1001");
+    expect(paymentLinkFor(shop, slip())).toBe("https://pay.example/159.00?ref=1001");
 
     const href = smsHref(shop, slip());
     expect(href.startsWith("sms:+13478285828?&body=")).toBe(true);
@@ -257,6 +257,24 @@ describe("invoice storage", () => {
     saveShop({ ...DEFAULT_SHOP, zelle: "shop@example.com" });
     expect(loadShop().zelle).toBe("shop@example.com");
   });
+
+  it("starts with no personal or payment information and a clean message heading", () => {
+    expect(loadShop()).toEqual({ name: "", address: "", cityStateZip: "", phone: "", zelle: "", paymentLink: "" });
+    expect(invoiceMessage(loadShop(), blankInvoice())).toMatch(/^Invoice #1001/);
+  });
+
+  it("preserves saved details without filling missing fields with another shop's details", () => {
+    localStorage.setItem("bike-shop", JSON.stringify({ name: "My Cycle Shop", phone: "202-555-0100" }));
+    expect(loadShop()).toEqual({ ...DEFAULT_SHOP, name: "My Cycle Shop", phone: "202-555-0100" });
+  });
+
+  it.each(["{broken", "null", "[]", '{"name":null,"phone":123,"zelle":{},"address":"My address"}'])(
+    "normalizes malformed shop settings without changing storage: %s", raw => {
+      localStorage.setItem("bike-shop", raw);
+      expect(Object.values(loadShop()).every(value => typeof value === "string")).toBe(true);
+      expect(localStorage.getItem("bike-shop")).toBe(raw);
+    },
+  );
 });
 
 describe("pick lists the shop adds to", () => {

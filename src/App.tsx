@@ -57,7 +57,14 @@ export default function App() {
     return () => { window.removeEventListener("beforeunload", warn); window.removeEventListener("storage", refresh); };
   }, [dirty]);
   const [shop, setShop] = useState<ShopInfo>(() => loadShop());
+  const [welcomeDismissed, setWelcomeDismissed] = useState(() => {
+    try { return localStorage.getItem("bike-welcome-dismissed") === "true"; }
+    catch { return false; }
+  });
   const [tab, setTab] = useState<Tab>("edit");
+  useEffect(() => {
+    if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+  }, [tab]);
   const [message, setMessage] = useState("");
   const [owner, setOwner] = useState<OwnerSettings>(() => loadOwner());
   const access = useIncomeAccess();
@@ -107,8 +114,11 @@ export default function App() {
     finally { setBusy(false); }
   };
   const onShop = (next: ShopInfo) => {
-    setShop(next);
-    saveShop(next);
+    try {
+      saveShop(next);
+      setShop(next);
+      setMessage("Shop details saved on this device.");
+    } catch { setMessage("Shop details could not be saved. Please try again."); }
   };
   const onLists = (next: CustomLists) => {
     setLists(next);
@@ -117,6 +127,12 @@ export default function App() {
   const onOwner = (next: OwnerSettings) => {
     saveOwner(next);
     setOwner(next);
+  };
+  const dismissWelcome = () => {
+    try {
+      localStorage.setItem("bike-welcome-dismissed", "true");
+      setWelcomeDismissed(true);
+    } catch { setMessage("Your preference could not be saved. You can still fill in an invoice below."); }
   };
 
   const labels: Record<Tab, string> = { edit: "Edit", send: "Send", orders: `Orders (${saved.length})`,
@@ -127,7 +143,7 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <h1>{shop.name || "Bike Shop"} Invoices</h1>
+        <h1>{shop.name.trim() ? `${shop.name.trim()} Invoices` : "Bike Invoices"}</h1>
         <nav role="tablist">
           {(Object.keys(labels) as Tab[]).map((t) => (
             <button
@@ -148,6 +164,22 @@ export default function App() {
         <fieldset disabled={busy} style={{ border: 0, padding: 0, margin: 0 }}>
 
         {tab === "edit" && <>
+          {!welcomeDismissed && !shop.name.trim() && saved.length === 0 && (
+            <section className="card welcome" aria-labelledby="welcome-title">
+              <h2 id="welcome-title">Welcome to Bike Invoices</h2>
+              <p>No signup required. Your invoices stay on this device, with no automatic cloud sync.</p>
+              <ol>
+                <li>Add your shop details in Settings, or start now and add them later.</li>
+                <li>Fill in the customer, work, and prices below. Tap Save to keep the invoice in Orders.</li>
+                <li>Use Send to share an invoice and record payment. Paid invoices appear in Income.</li>
+              </ol>
+              <p className="hint">Export invoice backups in Settings before changing phones or removing the app. Messages and exports share only when you choose.</p>
+              <div className="row">
+                <button type="button" onClick={() => openTab("settings")}>Set up my shop</button>
+                <button type="button" className="secondary" onClick={dismissWelcome}>Start an invoice</button>
+              </div>
+            </section>
+          )}
           {invoice.paidAt && <p role="note">Paid invoices are locked. Undo payment on Send before correcting an invoice.</p>}
           <fieldset disabled={Boolean(invoice.paidAt)} style={{ border: 0, padding: 0 }}><InvoiceForm key={invoice.id} invoice={invoice} setInvoice={setInvoice} lists={lists} onLists={onLists} /></fieldset>
         </>}
@@ -155,6 +187,7 @@ export default function App() {
           <>
             <InvoicePreview invoice={invoice} shop={shop} />
             <SendPanel
+              key={invoice.id}
               invoice={invoice}
               shop={shop}
               onSent={() =>
@@ -210,7 +243,7 @@ export default function App() {
             Print
           </button>
         )}
-        <button onClick={onSave} disabled={busy}>Save</button>
+        {(tab === "edit" || tab === "send") && <button onClick={onSave} disabled={busy}>Save</button>}
       </footer>
     </div>
   );

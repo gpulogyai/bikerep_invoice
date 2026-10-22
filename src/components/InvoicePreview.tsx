@@ -32,7 +32,7 @@ export default function InvoicePreview({ invoice, shop }: { invoice: Invoice; sh
   return (
     <section className="card preview" aria-label="Invoice preview">
       <header>
-        <h2>{shop.name || "—"}</h2>
+        <h2>{shop.name.trim() || "Invoice"}</h2>
         <div className="muted">
           {[shop.address, shop.cityStateZip, shop.phone].filter(Boolean).join(" · ")}
         </div>

@@ -66,7 +66,7 @@ export default function OrdersPanel({ orders, onOpen, onDelete }: Props) {
       </AnswerView>
 
       <ul className="saved">
-        {orders.length === 0 && <li>No orders yet.</li>}
+        {orders.length === 0 && <li>No orders yet. Fill in an invoice on Edit, then tap Save. Your saved invoices will appear here.</li>}
         {orders.length > 0 && shown.length === 0 && <li>No orders match.</li>}
         {shown.map((inv) => (
           <li key={inv.id}>

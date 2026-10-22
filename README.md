@@ -1,9 +1,21 @@
 # Bike Shop Invoices
 
-An iPhone app (React + Vite, wrapped with Capacitor) for Neighborhood Bike Repair. It covers the shop's
+An iPhone app (React + Vite, wrapped with Capacitor) for bicycle repair shops. It covers the shop's
 paper repair order: customer and 2nd authorized contact, bikes and serial #, received/promised times,
 service performed, parts (qty, part no., condition N/U/R/RC, warranty), labor (flat/hourly), other
 charges, tax, estimate choice, retain/destroy parts, guarantee and authorization.
+
+No signup is required. New users start with blank shop and payment details, no saved orders,
+and zero tax rates. The welcome guide links to optional shop setup in **Settings**, or users can
+start an invoice immediately. Existing saved shop details and invoices are preserved on upgrade.
+Settings save automatically; tap **Save** on Edit or Send to add or update an invoice in Orders.
+Choose a payment method before marking an invoice paid. Amounts are in USD.
+
+Invoices, draft recovery, shop details, and preferences use local storage on the device; there
+is no app account, backend, or automatic cloud sync. Messages, reports, and backups leave the app
+only through user-initiated sharing/export. Apple Intelligence questions use the on-device model.
+Export invoice backups before changing phones or removing the app: those backups include saved
+invoices only, not draft recovery, shop settings, or custom pick lists.
 
 **Send** texts the invoice to the customer's phone through Messages, with the total, the shop's Zelle
 contact and a payment link (set on the **Settings** tab; `{amount}` and `{invoice}` in the link are filled in).

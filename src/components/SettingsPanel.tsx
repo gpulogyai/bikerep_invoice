@@ -27,6 +27,11 @@ export default function SettingsPanel({ shop, onShop, lists, onLists, owner, onO
   return <div className="settings">
     <section className="card">
       <h2>Settings</h2>
+      <p>No signup required. Invoices and settings are stored on this device. There is no app account or automatic cloud sync.</p>
+      <p className="hint">Messages and exports share only when you choose. Amounts are in US dollars (USD); set the sales tax rate on each invoice.</p>
+    </section>
+    <ShopSettings shop={shop} onChange={onShop} lists={lists} onLists={onLists} />
+    <section className="card">
       <h3>Income privacy</h3>
       <label className="check">
         <input type="checkbox" role="switch" aria-label="Require Face ID for Income" checked={owner.faceIDEnabled}
@@ -51,11 +56,10 @@ export default function SettingsPanel({ shop, onShop, lists, onLists, owner, onO
         {owner.faceIDEnabled && <button type="button" className="secondary" onClick={access.lock}>Lock owner settings</button>}
       </> : <FaceIDGate authenticating={access.authenticating} error={access.error} onUnlock={() => void access.unlock()} />}
     </section>
-    <ShopSettings shop={shop} onChange={onShop} lists={lists} onLists={onLists} />
     <section className="card">
       <h3>Invoice backup</h3>
-      <p>These records live on this device, not GitHub. Export regularly. Import merges non-overlapping records; it never overwrites existing invoices.</p>
-      <p className="hint">Backups include customer and financial information. Store them securely.</p>
+      <p>Export regularly and before changing phones. Removing the app or clearing its storage can erase your records. There is no account to restore them from.</p>
+      <p className="hint">Invoice backups include saved customer and financial records, but not your current draft, shop settings, or custom pick lists. Store them securely. Import adds non-overlapping invoices and never overwrites existing ones.</p>
       <button type="button" onClick={onBackup}>Export invoice backup</button>
       <label>Import invoice backup <input aria-label="Import invoice backup" type="file" accept="application/json,.json" onChange={e => { void onImport(e.target.files?.[0]); e.target.value = ""; }} /></label>
     </section>
