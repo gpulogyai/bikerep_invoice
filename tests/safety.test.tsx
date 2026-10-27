@@ -5,13 +5,16 @@ import { blankInvoice, saveInvoice, saveInvoiceSafely, loadInvoices, deleteInvoi
 import { summarizeIncome } from "../src/income";
 import { invoiceMessage } from "../src/message";
 import App from "../src/App";
+import { shareReport } from "../src/shareReport";
+vi.mock("../src/shareReport", () => ({ shareReport: vi.fn() }));
 import { useAsk } from "../src/components/AskBox";
 import { askAboutOrders, buildPrompt } from "../src/askAI";
 vi.mock("../src/askAI", async original => ({ ...await original<typeof import("../src/askAI")>(), askAboutOrders: vi.fn() }));
 beforeEach(() => { localStorage.clear(); });
 
 describe("storage safety", () => {
-  it.each([null, { ...blankInvoice(), lineItems: [null] }, { ...blankInvoice(), paymentTotals: {} }])("keeps good records visible and blocks overwriting damaged data (%j)", bad => {
+  it.each([null, { ...blankInvoice(), lineItems: [null] }, { ...blankInvoice(), paymentTotals: {} }, { ...blankInvoice(), paidAt: "invalid" },
+    { ...blankInvoice(), lineItems: [{ ...blankInvoice().lineItems[0], quantity: 1e308, unitPrice: 1e308 }] }])("keeps good records visible and blocks overwriting damaged data (%j)", bad => {
     const good = blankInvoice(); const raw = JSON.stringify([good, bad]);
     localStorage.setItem("bike-invoices", raw);
     expect(loadInvoices()).toHaveLength(1);
@@ -66,6 +69,14 @@ describe("payments and receipts", () => {
 });
 
 describe("draft and asynchronous guards", () => {
+  it.each([JSON.stringify({ ...blankInvoice(), customerName: 42 }),
+    JSON.stringify({ ...blankInvoice(), serviceNotes: [null] }), "null", "{broken"])
+  ("opens safely with a malformed recovery draft and preserves its original bytes (%s)", raw => {
+    localStorage.setItem("bike-draft", raw);
+    render(<App />);
+    expect(screen.getByLabelText("Name")).toHaveValue("");
+    expect(localStorage.getItem("bike-draft-unreadable")).toBe(raw);
+  });
   it("cancelled New preserves unsaved work and reload recovers it", async () => {
     const user = userEvent.setup(); const view = render(<App />);
     await user.type(screen.getByLabelText("Name"), "Recovery customer");
@@ -90,5 +101,33 @@ describe("draft and asynchronous guards", () => {
     const prompt = buildPrompt("q".repeat(10000), invoices, "c".repeat(10000), 2000);
     expect(prompt.length).toBeLessThanOrEqual(2000);
     expect(buildPrompt("q", invoices)).toContain("Small order");
+  });
+});
+
+
+describe("invoice backup export", () => {
+  it.each(["shared", "downloaded", "cancelled"] as const)("handles %s without changing stored invoices", async result => {
+    const invoice = blankInvoice();
+    saveInvoice(invoice);
+    const original = exportInvoiceBackup();
+    vi.mocked(shareReport).mockResolvedValue(result);
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole("tab", { name: "Settings" }));
+    await user.click(screen.getByRole("button", { name: "Export invoice backup" }));
+    expect(shareReport).toHaveBeenCalledWith(expect.any(Blob), "bike-invoices-backup.json", "Invoice backup");
+    expect(screen.getByRole("status")).toHaveTextContent(result === "cancelled" ? "cancelled" : result === "downloaded" ? "downloaded" : "Share sheet closed");
+    expect(exportInvoiceBackup()).toBe(original);
+  });
+  it("reports export failure and keeps the original records", async () => {
+    saveInvoice(blankInvoice());
+    const original = exportInvoiceBackup();
+    vi.mocked(shareReport).mockRejectedValue(new Error("Disk full"));
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole("tab", { name: "Settings" }));
+    await user.click(screen.getByRole("button", { name: "Export invoice backup" }));
+    expect(screen.getByRole("status")).toHaveTextContent("could not be exported");
+    expect(exportInvoiceBackup()).toBe(original);
   });
 });

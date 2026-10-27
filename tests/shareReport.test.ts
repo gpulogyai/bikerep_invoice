@@ -19,6 +19,12 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe("report sharing", () => {
+  it("shares a JSON invoice backup with its own title and exact bytes", async () => {
+    const content = '[{"invoiceNumber":"1001","customerName":"Test"}]';
+    await shareReport(new Blob([content], { type: "application/json" }), "bike-invoices-backup.json", "Invoice backup");
+    expect(Filesystem.writeFile).toHaveBeenCalledWith(expect.objectContaining({ data: btoa(content), path: expect.stringMatching(/bike-invoices-backup\.json$/) }));
+    expect(Share.share).toHaveBeenCalledWith(expect.objectContaining({ title: "Invoice backup" }));
+  });
   it("writes base64 into native cache, shares the URI, and cleans up only after sharing finishes", async () => {
     let complete!: (value: { activityType: string }) => void;
     vi.mocked(Share.share).mockImplementation(() => new Promise(resolve => { complete = resolve; }));

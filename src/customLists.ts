@@ -24,7 +24,7 @@ const byName = (a: string, b: string) => a.localeCompare(b, "en", { sensitivity:
 export function loadLists(storage: Storage = localStorage): CustomLists {
   try {
     const raw = JSON.parse(storage.getItem(LISTS_KEY) ?? "{}");
-    const models: Record<string, string[]> = {};
+    const models: Record<string, string[]> = Object.create(null);
     for (const [brand, list] of Object.entries(raw.models ?? {})) models[brand] = strings(list);
     return { brands: strings(raw.brands), models, services: strings(raw.services), items: strings(raw.items) };
   } catch {
@@ -38,8 +38,11 @@ export function saveLists(lists: CustomLists, storage: Storage = localStorage): 
 
 export const allBrands = (lists: CustomLists): string[] => [...BIKE_BRANDS, ...lists.brands].sort(byName);
 
+const customModels = (lists: CustomLists, brand: string): string[] =>
+  Object.prototype.hasOwnProperty.call(lists.models, brand) ? lists.models[brand] : [];
+
 export const allModels = (brand: string, lists: CustomLists): string[] =>
-  [...modelsFor(brand), ...(lists.models[brand] ?? [])].sort(byName);
+  [...modelsFor(brand), ...customModels(lists, brand)].sort(byName);
 
 export const allServices = (lists: CustomLists): string[] => [...COMMON_SERVICES, ...lists.services];
 
@@ -66,14 +69,14 @@ export function addToList(lists: CustomLists, target: Target, value: string): Cu
   const v = value.trim().replace(/\s+/g, " ");
   if (!v || isListed(lists, target, v)) return lists;
   if (target.list === "models") {
-    return { ...lists, models: { ...lists.models, [target.brand]: [...(lists.models[target.brand] ?? []), v] } };
+    return { ...lists, models: { ...lists.models, [target.brand]: [...customModels(lists, target.brand), v] } };
   }
   return { ...lists, [target.list]: [...lists[target.list], v] };
 }
 
 export function removeFromList(lists: CustomLists, target: Target, value: string): CustomLists {
   if (target.list === "models") {
-    const left = (lists.models[target.brand] ?? []).filter((s) => s !== value);
+    const left = customModels(lists, target.brand).filter((s) => s !== value);
     const { [target.brand]: _, ...models } = lists.models;
     return { ...lists, models: left.length ? { ...models, [target.brand]: left } : models };
   }

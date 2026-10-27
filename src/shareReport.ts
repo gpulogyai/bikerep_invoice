@@ -11,13 +11,13 @@ function base64(blob: Blob): Promise<string> {
     reader.readAsDataURL(blob);
   });
 }
-export async function shareReport(blob: Blob, filename: string): Promise<ShareResult> {
+export async function shareReport(blob: Blob, filename: string, title = "Tax-year sales report"): Promise<ShareResult> {
   try {
     if (Capacitor.isNativePlatform()) {
       const path = `tax-reports/${crypto.randomUUID()}/${filename}`;
       const { uri } = await Filesystem.writeFile({ path, directory: Directory.Cache, data: await base64(blob), recursive: true });
       try {
-        await Share.share({ title: "Tax-year sales report", files: [uri], dialogTitle: "Export & share" });
+        await Share.share({ title, files: [uri], dialogTitle: "Export & share" });
         return "shared";
       } finally {
         // The native share operation has finished; do not retain financial exports in cache.
@@ -26,7 +26,7 @@ export async function shareReport(blob: Blob, filename: string): Promise<ShareRe
     }
     const file = new File([blob], filename, { type: blob.type });
     if (navigator.canShare?.({ files: [file] }) && navigator.share) {
-      await navigator.share({ files: [file], title: "Tax-year sales report" });
+      await navigator.share({ files: [file], title });
       return "shared";
     }
     const url = URL.createObjectURL(blob);

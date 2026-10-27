@@ -173,6 +173,9 @@ function readRecords(storage: Storage): { invoices: Invoice[]; damaged: boolean 
           if (typeof base === "string" && typeof inv[key] !== "string") throw new Error("Invalid text");
           if (typeof base === "number" && (typeof inv[key] !== "number" || !Number.isFinite(inv[key]))) throw new Error("Invalid amount");
         }
+        for (const value of [inv.date, inv.sentAt, inv.paidAt])
+          if (value && !Number.isFinite(Date.parse(value))) throw new Error("Invalid date");
+        if (Object.values(calculateTotals(inv)).some(value => !Number.isFinite(value))) throw new Error("Amount overflow");
         if (inv.lineItems.some(li => !li || typeof li.description !== "string" || !Number.isFinite(li.quantity) || !Number.isFinite(li.unitPrice))) throw new Error("Invalid item");
         if (CHARGE_KEYS.some(key => !Number.isFinite(inv.charges[key]))) throw new Error("Invalid charge");
         if (inv.paymentTotals && ["parts", "labor", "other", "subtotal", "tax", "total"].some(key => !Number.isFinite(inv.paymentTotals![key as keyof Totals]))) throw new Error("Invalid payment");
@@ -182,6 +185,20 @@ function readRecords(storage: Storage): { invoices: Invoice[]; damaged: boolean 
     }
     return { invoices, damaged };
   } catch { return { invoices: [], damaged: true }; }
+}
+
+/** Validate recovery with the same schema used for saved invoices and imports. */
+export function loadDraft(storage: Storage = localStorage): Invoice | null {
+  const text = storage.getItem("bike-draft");
+  if (!text) return null;
+  const result = readRecords({ getItem: () => `[${text}]` } as unknown as Storage);
+  if (result.damaged || result.invoices.length !== 1) {
+    // Keep the exact original before draft autosave can replace it. If this fails,
+    // propagate the error so callers do not overwrite the only recovery copy.
+    storage.setItem("bike-draft-unreadable", text);
+    return null;
+  }
+  return result.invoices[0];
 }
 
 export function storageDamaged(storage: Storage = localStorage): boolean { return readRecords(storage).damaged; }

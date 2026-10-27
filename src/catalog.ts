@@ -92,7 +92,8 @@ export const BIKE_MODELS: Record<Brand, readonly string[]> = {
 };
 
 export function modelsFor(brand: string): readonly string[] {
-  return (BIKE_MODELS as Record<string, readonly string[]>)[brand] ?? [];
+  return Object.prototype.hasOwnProperty.call(BIKE_MODELS, brand)
+    ? (BIKE_MODELS as Record<string, readonly string[]>)[brand] : [];
 }
 
 export const COMMON_SERVICES = [

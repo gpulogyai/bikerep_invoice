@@ -40,9 +40,31 @@ not tax returns or direct TurboTax imports: expenses, deductions and unrecorded 
 Export is blocked when stored invoices are unreadable, to avoid reporting incomplete totals.
 
 ```sh
-npm install
+npm ci
 npm run dev      # browser version; open the Network URL on a phone on the same Wi-Fi
 npm run build    # type-check + production build into dist/
 npm test         # vitest: totals, message text, storage, and UI flows
 npm run ios      # rebuild, sync into ios/, open Xcode (Run onto the connected iPhone)
 ```
+
+## Release 1.0.0
+
+Requires iOS 15.4 or later: invoice writes need Web Locks. Apple Intelligence additionally
+requires a supported device with iOS 26 or later and Apple Intelligence enabled.
+Use Node 22.12+ (or a newer supported LTS) for the build tools. Native version is 1.0.0, build 1;
+choose a higher build number if App Store Connect already contains build 1.
+
+Invoice backup export uses the native share sheet on iOS and a download or file share in browsers.
+Malformed recovery drafts are validated before rendering. Their original bytes are retained under
+`bike-draft-unreadable` in local storage; this recovery copy is not included in invoice backups.
+Invalid payment dates and overflowing totals block saving/import and tax exports, preserving original data.
+
+Before App Store submission, configure the intended Apple Developer team, provision this bundle ID,
+and create or select its App Store Connect record. Supply a public privacy-policy URL and support URL,
+add the privacy-policy link in Settings, complete privacy/age-rating/export-compliance declarations,
+and provide iPhone and iPad screenshots. No URLs or legal declarations are invented by this repo.
+A successful local build alone is not an App Store validation or upload.
+
+Production dependencies have no reported npm audit vulnerabilities after the release updates.
+The remaining moderate advisory is in the Capacitor CLI → xcode → uuid build-tool dependency chain;
+no forced downgrade or untested transitive major-version override is applied.

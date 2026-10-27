@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Capacitor } from "@capacitor/core";
 import "./app.css";
 import type { Invoice, OwnerSettings, ShopInfo } from "./types";
@@ -8,7 +8,7 @@ import {
   exportInvoiceBackup,
   importInvoiceBackup,
   storageDamaged,
-  normalizeInvoice,
+  loadDraft,
   calculateTotals,
   loadInvoices,
   loadOwner,
@@ -26,17 +26,19 @@ import { useIncomeAccess } from "./useIncomeAccess";
 import IncomePanel from "./components/IncomePanel";
 import OrdersPanel from "./components/OrdersPanel";
 import { loadLists, saveLists } from "./customLists";
+import { shareReport } from "./shareReport";
 import type { CustomLists } from "./customLists";
 
 type Tab = "edit" | "send" | "orders" | "income" | "settings";
 
 export default function App() {
+  const draftRecoveryBlocked = useRef(false);
   const [saved, setSaved] = useState<Invoice[]>(() => loadInvoices());
   const [invoice, setInvoice] = useState<Invoice>(() => {
     try {
-      const draft = localStorage.getItem("bike-draft");
-      if (draft) return normalizeInvoice(JSON.parse(draft));
-    } catch { /* Retain unreadable draft for backup, but do not crash startup. */ }
+      const draft = loadDraft();
+      if (draft) return draft;
+    } catch { draftRecoveryBlocked.current = true; }
     return newInvoice();
   });
   const [baseline, setBaseline] = useState(() => {
@@ -46,7 +48,10 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const dirty = JSON.stringify(invoice) !== baseline;
   useEffect(() => {
-    try { localStorage.setItem("bike-draft", JSON.stringify(invoice)); }
+    try {
+      if (draftRecoveryBlocked.current) throw new Error("Recovery copy unavailable");
+      localStorage.setItem("bike-draft", JSON.stringify(invoice));
+    }
     catch { setMessage("Draft recovery could not be saved. Export a backup before leaving."); }
   }, [invoice]);
   useEffect(() => {
@@ -99,12 +104,16 @@ export default function App() {
     openTab("edit");
     setMessage("");
   };
-  const backup = () => {
-    const blob = new Blob([exportInvoiceBackup()], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url; link.download = "bike-invoices-backup.json"; link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const backup = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const blob = new Blob([exportInvoiceBackup()], { type: "application/json" });
+      const result = await shareReport(blob, "bike-invoices-backup.json", "Invoice backup");
+      setMessage(result === "cancelled" ? "Backup export cancelled." : result === "downloaded"
+        ? "Invoice backup downloaded." : "Share sheet closed. Check your chosen app for the backup.");
+    } catch { setMessage("Invoice backup could not be exported. Please try again."); }
+    finally { setBusy(false); }
   };
   const importBackup = async (file?: File) => {
     if (!file || busy) return;

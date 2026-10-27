@@ -306,3 +306,14 @@ describe("pick lists the shop adds to", () => {
     expect(splitBike("Tern GSD")).toEqual({ brand: "", model: "Tern GSD" });
   });
 });
+
+
+describe("custom brand dictionary keys", () => {
+  it.each(["constructor", "toString", "__proto__"])("supports %s without inheriting object properties", brand => {
+    const lists = addToList(emptyLists(), { list: "models", brand }, "Road 1");
+    expect(allModels(brand, lists)).toEqual(["Road 1"]);
+    saveLists(lists);
+    expect(allModels(brand, loadLists())).toEqual(["Road 1"]);
+    expect(allModels(brand, removeFromList(lists, { list: "models", brand }, "Road 1"))).toEqual([]);
+  });
+});
