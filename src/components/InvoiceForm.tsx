@@ -391,8 +391,6 @@ export default function InvoiceForm({ invoice, setInvoice, lists, onLists }: Pro
         <div className="grid2">
           {text("invoiceNumber", "Invoice #")}
           {text("date", "Date", "date")}
-          {text("customerOrderNo", "Customer's order no.")}
-          {text("writtenBy", "Written by")}
         </div>
       </fieldset>
 
@@ -406,14 +404,24 @@ export default function InvoiceForm({ invoice, setInvoice, lists, onLists }: Pro
         {text("customerCityStateZip", "City, state, ZIP")}
       </fieldset>
 
-      <fieldset>
-        <legend>2nd authorized contact</legend>
+      <details
+        className="more"
+        open={
+          Boolean(invoice.customerOrderNo || invoice.writtenBy || invoice.altName || invoice.altPhone) ||
+          undefined
+        }
+      >
+        <summary>More details</summary>
+        <div className="grid2">
+          {text("customerOrderNo", "Customer's order no.")}
+          {text("writtenBy", "Written by")}
+        </div>
         <div className="row">{contactButton("alt", "Choose 2nd contact from contacts")}</div>
         <div className="grid2">
           {text("altName", "2nd authorized name")}
           {text("altPhone", "2nd authorized phone", "tel", { inputMode: "tel" })}
         </div>
-      </fieldset>
+      </details>
 
       <fieldset>
         <legend>Bikes</legend>
